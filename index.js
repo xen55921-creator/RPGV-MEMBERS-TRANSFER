@@ -99,7 +99,7 @@ client.on("interactionCreate", async interaction => {
 
     await interaction.reply({
       content:
-        `**Invitația OG RPGV este pregătită!**\n${inviteLink}\n\n` +
+        `**Invitația OG RPGV este pregătită!**\n${https://discord.gg/r8zS4WYfA}\n\n` +
         `Server vechi: ${oldGuild.name}\n` +
         `Server nou: ${newGuild.name}\n` +
         `Distribuie invitația membrilor care doresc să se alăture.`,
