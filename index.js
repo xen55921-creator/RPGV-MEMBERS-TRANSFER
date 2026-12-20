@@ -4,122 +4,131 @@ const {
   REST,
   Routes,
   SlashCommandBuilder,
-  PermissionFlagsBits
+  PermissionFlagsBits,
+  PermissionsBitField,
+  Events
 } = require("discord.js");
 
 const TOKEN = process.env.BOT_TOKEN;
 
-const OLD_SERVER = "1426996878372769885";
 const NEW_SERVER = "1479959757438845101";
 
 const client = new Client({
-  intents: [
-    GatewayIntentBits.Guilds,
-    
-  ]
+  intents: [GatewayIntentBits.Guilds]
 });
 
-let transferStarted = false;
-let joinedCount = 0;
 let inviteLink = null;
+let transferStarted = false;
 
 const commands = [
   new SlashCommandBuilder()
     .setName("transfer")
-    .setDescription("Generează invitația OG RPGV")
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+    .setDescription("Generează invitația pentru OG RPGV")
+    .setDefaultMemberPermissions(
+      PermissionFlagsBits.Administrator
+    ),
 
   new SlashCommandBuilder()
     .setName("status")
-    .setDescription("Verifică progresul invitațiilor")
+    .setDescription("Verifică statusul transferului")
 ].map(command => command.toJSON());
 
-client.once("ready", async () => {
-  console.log(`Bot conectat: ${client.user.tag}`);
+client.once(Events.ClientReady, async readyClient => {
+  console.log(`Bot conectat: ${readyClient.user.tag}`);
 
-  const rest = new REST({ version: "10" }).setToken(TOKEN);
+  try {
+    const rest = new REST({ version: "10" }).setToken(TOKEN);
 
-  await rest.put(
-    Routes.applicationGuildCommands(client.user.id, NEW_SERVER)
-    { body: commands }
-  );
+    const registered = await rest.put(
+      Routes.applicationGuildCommands(
+        readyClient.user.id,
+        NEW_SERVER
+      ),
+      { body: commands }
+    );
 
-  console.log("Comenzile au fost înregistrate!");
-});
-
-client.on("guildMemberAdd", member => {
-  if (member.guild.id === NEW_SERVER && transferStarted) {
-    joinedCount++;
-    console.log(`Membru nou în OG RPGV! Total: ${joinedCount}`);
+    console.log(
+      `Comenzile au fost înregistrate: ${registered.length}`
+    );
+  } catch (error) {
+    console.error("Eroare la înregistrarea comenzilor:", error);
   }
 });
 
-client.on("interactionCreate", async interaction => {
+client.on(Events.InteractionCreate, async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
   if (interaction.commandName === "transfer") {
-    if (!interaction.memberPermissions.has(PermissionFlagsBits.Administrator)) {
+    if (
+      !interaction.memberPermissions?.has(
+        PermissionFlagsBits.Administrator
+      )
+    ) {
       return interaction.reply({
-        content: "Nu ai permisiune!",
+        content: "Nu ai permisiunea necesară!",
         ephemeral: true
       });
     }
 
-    const oldGuild = await client.guilds.fetch(OLD_SERVER);
-    const newGuild = await client.guilds.fetch(NEW_SERVER);
+    await interaction.deferReply({ ephemeral: true });
 
-    if (!oldGuild || !newGuild) {
-      return interaction.reply({
-        content: "Nu găsesc serverele!",
-        ephemeral: true
+    try {
+      const guild = await client.guilds.fetch(NEW_SERVER);
+      const channels = await guild.channels.fetch();
+
+      const channel = channels.find(c =>
+        c &&
+        c.isTextBased() &&
+        c.permissionsFor(client.user)?.has([
+          PermissionsBitField.Flags.ViewChannel,
+          PermissionsBitField.Flags.CreateInstantInvite
+        ])
+      );
+
+      if (!channel) {
+        return interaction.editReply(
+          "Nu găsesc un canal unde pot crea invitații. Verifică permisiunile botului."
+        );
+      }
+
+      const invite = await channel.createInvite({
+        maxAge: 0,
+        maxUses: 0,
+        unique: true,
+        reason: "Invitație OG RPGV"
       });
+
+      inviteLink = invite.url;
+      transferStarted = true;
+
+      return interaction.editReply(
+        `**Invitația OG RPGV este pregătită!**\n\n${inviteLink}\n\n` +
+        `Membrii trebuie să intre singuri folosind invitația.`
+      );
+    } catch (error) {
+      console.error("Eroare transfer:", error);
+
+      return interaction.editReply(
+        "Nu am putut crea invitația. Verifică dacă botul este în OG RPGV și are permisiunile necesare."
+      );
     }
-
-    const channel = newGuild.channels.cache.find(
-      c => c.isTextBased() && c.permissionsFor(client.user).has("CreateInstantInvite")
-    );
-
-    if (!channel) {
-      return interaction.reply({
-        content: "Nu găsesc un canal unde pot crea invitații!",
-        ephemeral: true
-      });
-    }
-
-    const invite = await channel.createInvite({
-      maxAge: 1000,
-      maxUses: 1000,
-      unique: true,
-      reason: "Invitație pentru OG RPGV"
-    });
-
-    inviteLink = invite.url;
-    transferStarted = true;
-    joinedCount = 0;
-
-    await interaction.reply({
-      content:
-        `**Invitația OG RPGV este pregătită!**\n${https://discord.gg/r8zS4WYfA}\n\n` +
-        `Server vechi: ${oldGuild.name}\n` +
-        `Server nou: ${newGuild.name}\n` +
-        `Distribuie invitația membrilor care doresc să se alăture.`,
-      ephemeral: true
-    });
   }
 
   if (interaction.commandName === "status") {
-    await interaction.reply({
+    return interaction.reply({
       content:
         `**RPGV Members Transfer**\n` +
-        `Status: ${transferStarted ? "Activ" : "Oprit"}\n` +
-        `Membri noi înregistrați de la pornire: ${joinedCount}`,
+        `Status: ${transferStarted ? "Activ" : "Inactiv"}\n` +
+        `Invitație: ${inviteLink || "Nu a fost generată încă"}`,
       ephemeral: true
     });
   }
 });
 
 if (!TOKEN) {
-  console.error("Lipsește BOT_TOKEN!");
+  console.error("EROARE: Nu există BOT_TOKEN în Render!");
 } else {
-  client.login(TOKEN);
+  client.login(TOKEN).catch(error => {
+    console.error("Eroare la conectarea botului:", error);
+  });
 }
