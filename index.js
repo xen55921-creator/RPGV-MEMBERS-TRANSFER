@@ -15,7 +15,7 @@ const NEW_SERVER = "1479959757438845101";
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers
+    
   ]
 });
 
