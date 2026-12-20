@@ -11,8 +11,6 @@ const {
 } = require("discord.js");
 
 const TOKEN = process.env.BOT_TOKEN;
-
-// ID-ul serverului OG RPGV (serverul de destinație)
 const NEW_SERVER = "1479959757438845101";
 
 const client = new Client({
@@ -22,7 +20,6 @@ const client = new Client({
 let inviteLink = null;
 let transferStarted = false;
 
-// COMENZI DISCORD
 const commands = [
   new SlashCommandBuilder()
     .setName("transfer")
@@ -36,13 +33,9 @@ const commands = [
     .setDescription("Verifică statusul transferului")
 ].map(command => command.toJSON());
 
-// BOT READY
-client.once(Events.ClientReady, async (readyClient) => {
-  console.log("--------------------------------");
+client.once(Events.ClientReady, async readyClient => {
   console.log(`Bot conectat: ${readyClient.user.tag}`);
   console.log("ID bot:", readyClient.user.id);
-  console.log("ID aplicație:", readyClient.application.id);
-  console.log("--------------------------------");
 
   try {
     const rest = new REST({ version: "10" }).setToken(TOKEN);
@@ -55,19 +48,16 @@ client.once(Events.ClientReady, async (readyClient) => {
       { body: commands }
     );
 
-    console.log("Comenzile /transfer și /status au fost înregistrate!");
+    console.log("Comenzile au fost înregistrate!");
   } catch (error) {
-    console.error("Eroare la înregistrarea comenzilor:", error);
+    console.error("Eroare comenzi:", error);
   }
 });
 
-// INTERACȚIUNI
-client.on(Events.InteractionCreate, async (interaction) => {
+client.on(Events.InteractionCreate, async interaction => {
   if (!interaction.isChatInputCommand()) return;
 
-  // COMANDA TRANSFER
   if (interaction.commandName === "transfer") {
-
     if (
       !interaction.memberPermissions?.has(
         PermissionFlagsBits.Administrator
@@ -79,7 +69,8 @@ client.on(Events.InteractionCreate, async (interaction) => {
       });
     }
 
-    await interaction.deferReply({ ephemeral: true });
+    // RĂSPUNS PUBLIC
+    await interaction.deferReply({ ephemeral: false });
 
     try {
       const guild = await client.guilds.fetch(NEW_SERVER);
@@ -87,7 +78,6 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
       const channel = channels.find(c =>
         c &&
-        c.guildId === guild.id &&
         c.isTextBased() &&
         typeof c.createInvite === "function" &&
         c.permissionsFor(client.user)?.has([
@@ -112,44 +102,43 @@ client.on(Events.InteractionCreate, async (interaction) => {
       inviteLink = invite.url;
       transferStarted = true;
 
-      console.log("Invitație generată:", invite.url);
+      console.log("Invitație generată:", inviteLink);
 
       return interaction.editReply(
-        `**Invitația OG RPGV este pregătită!**\n\n` +
-        `${inviteLink}\n\n` +
-        `Membrii trebuie să intre singuri folosind invitația.`
+        "🚀 **TRANSFER OG RPGV!**\n\n" +
+        "Vino pe noul nostru server!\n\n" +
+        "🔗 " + inviteLink + "\n\n" +
+        "Te așteptăm! ❤️"
       );
 
     } catch (error) {
       console.error("Eroare transfer:", error);
 
       return interaction.editReply(
-        "Nu am putut crea invitația. Verifică dacă botul este în serverul OG RPGV și are permisiunile necesare."
+        "Nu am putut crea invitația. Verifică dacă botul este pe serverul OG RPGV și are permisiunea Create Instant Invite."
       );
     }
   }
 
-  // COMANDA STATUS
   if (interaction.commandName === "status") {
     return interaction.reply({
       content:
-        `**RPGV Members Transfer**\n\n` +
-        `Status: ${transferStarted ? "Activ" : "Inactiv"}\n` +
-        `Invitație: ${inviteLink || "Nu a fost generată încă"}`,
+        "**RPGV Members Transfer**\n" +
+        "Status: " + (transferStarted ? "Activ" : "Inactiv") + "\n" +
+        "Invitație: " + (inviteLink || "Nu a fost generată încă"),
       ephemeral: true
     });
   }
 });
 
-// VERIFICARE TOKEN
 if (!TOKEN) {
   console.error("EROARE: Nu există BOT_TOKEN în Render!");
   process.exit(1);
 }
 
-// PORNIRE BOT
 client.login(TOKEN).catch(error => {
-  console.error("Eroare la conectarea botului:", error);
+  console.error("Eroare conectare:", error);
   process.exit(1);
 });
+
 
