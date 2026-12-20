@@ -69,7 +69,7 @@ client.on(Events.InteractionCreate, async interaction => {
       });
     }
 
-    // RĂSPUNS PUBLIC
+    // Răspuns public
     await interaction.deferReply({ ephemeral: false });
 
     try {
@@ -104,12 +104,17 @@ client.on(Events.InteractionCreate, async interaction => {
 
       console.log("Invitație generată:", inviteLink);
 
-      return interaction.editReply(
-        "🚀 **TRANSFER OG RPGV!**\n\n" +
-        "Vino pe noul nostru server!\n\n" +
-        "🔗 " + inviteLink + "\n\n" +
-        "Te așteptăm! ❤️"
-      );
+      return interaction.editReply({
+        content:
+          "@everyone\n\n" +
+          "🚀 **TRANSFER OG RPGV!**\n\n" +
+          "Vino pe noul nostru server!\n\n" +
+          "🔗 " + inviteLink + "\n\n" +
+          "Te așteptăm! ❤️",
+        allowedMentions: {
+          parse: ["everyone"]
+        }
+      });
 
     } catch (error) {
       console.error("Eroare transfer:", error);
@@ -140,5 +145,6 @@ client.login(TOKEN).catch(error => {
   console.error("Eroare conectare:", error);
   process.exit(1);
 });
+
 
 
