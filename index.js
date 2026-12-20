@@ -87,8 +87,8 @@ client.on("interactionCreate", async interaction => {
     }
 
     const invite = await channel.createInvite({
-      maxAge: 0,
-      maxUses: 0,
+      maxAge: 1000,
+      maxUses: 1000,
       unique: true,
       reason: "Invitație pentru OG RPGV"
     });
