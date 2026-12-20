@@ -48,7 +48,9 @@ client.once(Events.ClientReady, async readyClient => {
     );
 
     console.log(
-      `Comenzile au fost înregistrate: ${registered.length}`
+      console.log(`Bot conectat: ${readyClient.user.tag}`);
+console.log("ID bot:", readyClient.user.id);
+console.log("ID aplicație:", readyClient.application.id);
     );
   } catch (error) {
     console.error("Eroare la înregistrarea comenzilor:", error);
